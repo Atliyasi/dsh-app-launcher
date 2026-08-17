@@ -1,0 +1,19 @@
+# dsh-app-launcher bundle patch: mounts the launcher plugin over the web-app
+# layer. The row's config doubles as the `base` layer of the settings
+# namespace: the GUI section overrides these fields and the effective resolved
+# config is written to `outputFile` (a JSON the PowerShell launcher reads).
+# `launcherRoot` points at the dsh-app-launcher project root; the "create
+# desktop shortcut" action writes config there and runs its install.ps1.
+- insert:
+    - id: dsh-app-launcher
+      name: '@deepseek-ai/dsh-app-launcher'
+      config:
+        outputFile: !!js dshHomePath('dsh-app-launcher/config.json')
+        shortcutName: Deepseek Harness
+        shortcutIcon: assets/deepseek.ico
+        repo: ''
+        url: http://127.0.0.1:3080
+        port: 3080
+        browser: auto
+        window: maximized
+        launcherRoot: ''

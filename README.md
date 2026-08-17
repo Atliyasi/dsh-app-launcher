@@ -56,7 +56,13 @@ dsh-app-launcher/
 │   ├── dsh-app.ps1          # 主逻辑：启服务 -> 开窗 -> 关窗停服
 │   └── dsh-app.vbs          # 隐藏启动器（无 cmd 窗口）
 ├── scripts/
-│   └── package.ps1          # 生成 release zip
+│   ├── package.ps1          # 生成 release zip
+│   └── install-plugin.ps1   # 构建并安装 harness 插件（GUI 配置）
+├── plugin/
+│   ├── README.md            # harness 插件说明
+│   ├── package.json         # bundle + dsh.client 双声明
+│   ├── cordis.patch.yml     # 挂载插件行
+│   └── src/                 # Host（settings + 写 JSON）+ 浏览器半（设置卡片）
 └── assets/
     ├── README.md            # 图标说明
     └── deepseek.ico         # 快捷方式图标（可选）
@@ -89,6 +95,24 @@ dsh-app-launcher/
 | 弹窗 "No supported browser found" | 未安装 Edge/Chrome；或配置的 `browser` 只指向缺失的那一款。 |
 | 提示 dsh web 60 秒内未起来 | 仓库未构建（先跑 `pnpm run build`）、端口被占用，或 `repo` 指向错误。 |
 | 窗口一开就退、还杀了服务 | 浏览器用了共享进程而非隔离 profile——请勿改动 `--user-data-dir` 逻辑。 |
+
+## harness 插件（在 GUI 中配置启动器）
+
+`plugin/` 目录是一个 DeepSeek Harness 插件，把启动器配置（图标、浏览器、仓库路径、
+端口、URL、窗口模式）暴露到 Web GUI 的 **设置** 里一个与"通用"平级的顶层 tab
+**"桌面启动器"**，保存后由插件写到
+`~/.dsh/dsh-app-launcher/config.json`，`launcher\dsh-app.ps1` 优先读它、缺失时回退到
+本地的 `config\config.json`。tab 里还有 **"生成桌面快捷方式"** 按钮：填写
+"启动器项目路径"后一键创建/更新桌面 `.lnk`（写配置到 `config\config.json` 并运行
+`install.ps1`）。
+
+安装（需在能写 harness checkout 的普通终端里运行）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-plugin.ps1
+```
+
+详见 [plugin\README.md](plugin/README.md)。
 
 ## 打包与分发
 

@@ -8,12 +8,21 @@ $ErrorActionPreference = 'Stop'
 $PSScriptRoot = if ($MyInvocation.PSScriptRoot) { $MyInvocation.PSScriptRoot } else { Split-Path -Parent $script:MyInvocation.MyCommand.Path }
 $projectRoot  = Split-Path -Parent $PSScriptRoot   # <project>/launcher -> <project>
 $configPath   = Join-Path $projectRoot 'config\config.json'
+# Config written by the dsh-app-launcher harness plugin (wins over the local file).
+$harnessConfigPath = Join-Path $env:USERPROFILE '.dsh\dsh-app-launcher\config.json'
+
+function Resolve-ConfigPath {
+    if (Test-Path $harnessConfigPath) { return $harnessConfigPath }
+    if (Test-Path $configPath) { return $configPath }
+    return $null
+}
 
 function Load-Config {
-    if (-not (Test-Path $configPath)) {
-        throw "config not found: $configPath"
+    $path = Resolve-ConfigPath
+    if (-not $path) {
+        throw "config not found: $configPath (and no harness-managed config at $harnessConfigPath)"
     }
-    $json = Get-Content $configPath -Raw | ConvertFrom-Json
+    $json = Get-Content $path -Raw | ConvertFrom-Json
     return $json
 }
 

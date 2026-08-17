@@ -14,11 +14,19 @@ $ErrorActionPreference = 'Stop'
 $PSScriptRoot = if ($MyInvocation.PSScriptRoot) { $MyInvocation.PSScriptRoot } else { Split-Path -Parent $script:MyInvocation.MyCommand.Path }
 $projectRoot  = $PSScriptRoot
 $configPath   = Join-Path $projectRoot 'config\config.json'
+# Config written by the dsh-app-launcher harness plugin (wins over the local file).
+$harnessConfigPath = Join-Path $env:USERPROFILE '.dsh\dsh-app-launcher\config.json'
 
-if (-not (Test-Path $configPath)) {
-    throw "config not found: $configPath"
+function Resolve-ConfigPath {
+    if (Test-Path $harnessConfigPath) { return $harnessConfigPath }
+    if (Test-Path $configPath) { return $configPath }
+    return $null
 }
-$cfg = Get-Content $configPath -Raw | ConvertFrom-Json
+
+if (-not (Resolve-ConfigPath)) {
+    throw "config not found: $configPath (and no harness-managed config at $harnessConfigPath)"
+}
+$cfg = Get-Content (Resolve-ConfigPath) -Raw | ConvertFrom-Json
 
 # --- Resolve paths ---------------------------------------------------------
 $desktop   = [Environment]::GetFolderPath('Desktop')
