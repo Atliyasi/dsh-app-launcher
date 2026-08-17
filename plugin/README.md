@@ -1,74 +1,102 @@
-# dsh-app-launcher — harness plugin
+# dsh-app-launcher — DeepSeek Harness 插件
 
-把 `dsh-app-launcher` 的桌面启动器配置暴露到 **DeepSeek Harness 的 Web GUI**：
+## 这是什么
 
-- **Host 半**注册 `dsh-app-launcher` settings 命名空间，并把生效配置写到
-  `$DSH_HOME/dsh-app-launcher/config.json`（默认 `~/.dsh/dsh-app-launcher/config.json`）。
-- **浏览器半**在 GUI **设置**里注册一个与"通用"平级的顶层 tab **"桌面启动器"**
-  （Desktop Launcher），可改快捷方式名称/图标、仓库路径、URL、端口、浏览器与窗口模式，
-  并有一个 **"生成桌面快捷方式"** 按钮：把生效配置写进启动器项目的 `config\config.json`
-  并运行其 `install.ps1`，直接创建/更新桌面 `.lnk`（需要先填写"启动器项目路径"
-  `launcherRoot`，即 `dsh-app-launcher` 项目根目录）。
+这是 **DeepSeek Harness 的插件**，为桌面启动器（`dsh-app-launcher`）提供 GUI 配置能力：
+安装后，在 Web GUI 的 **设置** 里会出现一个与"通用"平级的顶层 tab **"桌面启动器"**，
+你可以在里面直接配置启动器（快捷方式名称/图标、harness 仓库路径、界面 URL、端口、浏览器、
+窗口模式），并**一键生成桌面快捷方式**（`.lnk`）。
 
-`launcher/dsh-app.ps1` 现在优先读这份 harness 写出的 JSON，缺失时回退到本地的
-`config/config.json`。
+它做了什么：
 
-## 安装 / 构建
+- 把你在 GUI 里的配置写到 `~/.dsh/dsh-app-launcher/config.json`，
+  `launcher/dsh-app.ps1` 会优先读这份配置（缺失时回退到项目的 `config\config.json`）。
+- **"生成桌面快捷方式"**按钮：把生效配置写进启动器项目的 `config\config.json` 并运行其
+  `install.ps1`，在桌面创建/更新快捷方式；双击它即以"桌面 App"方式启动 `dsh web`。
 
-插件要在 harness checkout 内构建（复用其 workspace 工具链与未发布的
-`clientBundle` preset）。在你的**普通终端**里运行：
+**单包双半**：它同时包含 Host 半（`dsh.bundle`，写配置 + 快捷方式路由）和浏览器半
+（`dsh.client`，"桌面启动器"设置 tab）。下载/安装一次，两个半都装上。
+
+## 怎么安装
+
+安装后需要**完全重启 `dsh web`**（结束进程再启动）才能生效。
+
+### 方式一：一键脚本（源码在本机时）
 
 ```powershell
-# 复制 plugin\ 进 harness、pnpm install、构建、装进 web profile
 powershell -ExecutionPolicy Bypass -File .\scripts\install-plugin.ps1
 ```
 
-装好后**完全重启** `dsh web`，在 **设置** 里会出现与"通用"平级的 **"桌面启动器"** tab。
+脚本会：把 `plugin\` 复制进 harness workspace → `pnpm install` → 构建 → 装进 web profile。
 
-## 手动步骤（等价于脚本）
+### 方式二：直接用预构建包（无需 harness 构建工具链）
+
+`lib/` 已提交预构建产物，包本身即可安装：
 
 ```powershell
-# 1. 复制插件进 harness workspace
-Copy-Item .\plugin $env:YOUR_HARNESS\packages\extensions\dsh-app-launcher -Recurse
-# 2. 在 harness 根目录注册 + 构建
-cd $env:YOUR_HARNESS
+# 从本机路径
+dsh plugin --profile web add E:\DeepSeekHarness\dsh-app-launcher\plugin
+# 发布到 npm 后（见 MARKET.md）
+dsh plugin --profile web add dsh-app-launcher
+# 或从 GitHub 安装
+dsh plugin --profile web add github:Atliyasi/dsh-app-launcher
+```
+
+### 手动步骤（等价于方式一）
+
+```powershell
+Copy-Item .\plugin <你的harness>\packages\extensions\dsh-app-launcher -Recurse
+cd <你的harness>
 pnpm install
 pnpm --filter '@deepseek-ai/dsh-app-launcher' exec tsc -b
 pnpm --filter '@deepseek-ai/dsh-app-launcher' bundle
-# 3. 装进 web profile
 pnpm dsh plugin --profile web add ./packages/extensions/dsh-app-launcher
 ```
 
-## 结构
+## 怎么配置
+
+1. 重启后打开 **设置**，点 **"桌面启动器"** tab（与"通用"平级）。
+2. 填写各配置项：
+
+   | 字段 | 说明 |
+   |------|------|
+   | 快捷方式名称 | 桌面快捷方式的显示名（默认 `Deepseek Harness`） |
+   | 快捷方式图标 | 图标路径，相对启动器项目根目录（默认 `assets/deepseek.ico`） |
+   | 仓库路径 | 要启动的 `deepseek-harness` 仓库**绝对路径** |
+   | 界面地址 | App 窗口打开的 URL（默认 `http://127.0.0.1:3080`） |
+   | 端口 | dsh web 监听端口（用于探测是否已在运行） |
+   | 浏览器 | `auto` / `edge` / `chrome` |
+   | 窗口模式 | `maximized` / `normal` |
+   | 启动器项目路径 | `dsh-app-launcher` 项目**根目录**（含 `install.ps1`、`launcher\`），用于生成快捷方式 |
+
+3. 点 **保存** —— 配置写入 `~/.dsh/dsh-app-launcher/config.json`，启动器立即使用。
+4. （可选）点 **"生成桌面快捷方式"** —— 桌面出现 `.lnk`，以后双击即以桌面 App 方式启动。
+
+## 项目结构
 
 ```
 plugin/
 ├── package.json        # bundle + dsh.client 双声明（真实 semver 依赖，可 npm 发布）
-├── tsconfig.json        # 进 harness 后生效（extends tsconfig.base.client.json）
-├── tsdown.config.ts     # 复用 harness 的 clientBundle preset
-├── cordis.patch.yml     # 挂载插件行（config 作为 settings base 层）
-├── MARKET.md            # npm 发布 + dshmarket 上架指南
-├── lib/                 # 预构建产物（lib/index.js + lib/client.js + 类型，已提交）
+├── tsconfig.json       # 进 harness 后生效（extends tsconfig.base.client.json）
+├── tsdown.config.ts    # 复用 harness 的 clientBundle preset
+├── cordis.patch.yml    # 挂载插件行（config 作为 settings base 层）
+├── MARKET.md           # npm 发布 + dshmarket 上架指南
+├── lib/                # 预构建产物（lib/index.js + lib/client.js + 类型，已提交）
 └── src/
-    ├── types.ts         # 纯类型（客户端安全）
-    ├── schema.ts        # Host: settings 命名空间 + 展开为 launcher JSON
-    ├── index.ts         # Host: installSettingsSection + 写 config.json + 快捷方式路由
-    └── client/          # 浏览器半：顶层"桌面启动器"设置 tab
+    ├── types.ts        # 纯类型（客户端安全）
+    ├── schema.ts       # Host: settings 命名空间 + 展开为 launcher JSON
+    ├── index.ts        # Host: installSettingsSection + 写 config.json + 快捷方式路由
+    └── client/         # 浏览器半：顶层"桌面启动器"设置 tab
 ```
 
 ## 发布 / 上架 dshmarket
 
-本包是**单包含双半**（`dsh.bundle` + `dsh.client`），`lib/` 已提交预构建产物，可无需 harness
-构建工具链直接安装。npm 发布、GitHub 安装、以及 awesome-dsh-plugin.com（dshmarket 目录）上架的
-完整步骤与 registry 条目模板见 [MARKET.md](MARKET.md)。
+npm 发布、GitHub 安装、以及 awesome-dsh-plugin.com（dshmarket 目录）上架的完整步骤与
+registry 条目模板见 [MARKET.md](MARKET.md)。
 
 ## 备注
 
 - `plugin/` 的 `node_modules/`（junction 指向 harness 包）被 `.gitignore` 忽略；
   **`lib/` 已提交**（预构建产物，重新构建请走 `scripts/install-plugin.ps1`）。
 - `tsconfig.host-check.json` / `tsconfig.client-check.json` / `tsconfig.emit.json` /
-  `tsdown.build.config.ts` 是**开发期的本地验证/就地构建脚手架**（对 harness 已安装的
-  `@deepseek-ai` 包做 type-check 与就地打包，含硬编码 harness 路径），同样被
-  `.gitignore` 忽略，不随分发。
-- 正式构建请走 `scripts/install-plugin.ps1`（把插件复制进 harness workspace，用
-  harness 自带的 `tsconfig.base.client.json` + `clientBundle` preset 构建）。
+  `tsdown.build.config.ts` 是开发期的本地验证/就地构建脚手架，被 `.gitignore` 忽略，不随分发。
