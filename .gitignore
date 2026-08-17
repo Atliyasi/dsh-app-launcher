@@ -1,0 +1,9 @@
+# Browser app profile created at runtime by launcher\dsh-app.ps1
+/localappdata/
+*.log
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
