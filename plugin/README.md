@@ -38,8 +38,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-plugin.ps1
 dsh plugin --profile web add E:\DeepSeekHarness\dsh-app-launcher\plugin
 # 发布到 npm 后（见 MARKET.md）
 dsh plugin --profile web add dsh-app-launcher
-# 或从 GitHub 安装
-dsh plugin --profile web add github:Atliyasi/dsh-app-launcher
+# 或从 GitHub 安装（插件在 plugin/ 子目录，必须带 #path:/plugin）
+dsh plugin --profile web add github:Atliyasi/dsh-app-launcher#path:/plugin
 ```
 
 ### 手动步骤（等价于方式一）

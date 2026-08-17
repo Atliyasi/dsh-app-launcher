@@ -32,8 +32,15 @@ npm publish   # 或 pnpm publish（发布前会按 files 打包 lib + cordis.pat
 dsh plugin --profile web add dsh-app-launcher
 ```
 
-> 也可以不发布 npm：把仓库推到 GitHub，`dsh plugin --profile web add github:<you>/dsh-app-launcher`
-> 同样可用（前提是 `lib/` 已提交；本仓库已满足）。
+> 也可以不发布 npm：把仓库推到 GitHub。注意**本仓库是"集合仓库"**——`dsh-app-launcher` 是
+> PowerShell 启动器项目，插件在 `plugin/` 子目录，仓库根没有 `package.json`。所以 GitHub 安装
+> **必须带 `#path:/plugin`** 指向插件子目录（`lib/` 已提交，无需构建）：
+>
+> ```powershell
+> dsh plugin --profile web add github:Atliyasi/dsh-app-launcher#path:/plugin
+> ```
+>
+> 不带 `#path` 会装整个仓库根（无 dsh 元数据），出现"未声明 dsh 元数据，不会在启动时加载"。
 
 ## 2. 上架 dshmarket（awesome-dsh-plugin.com）
 
@@ -62,7 +69,7 @@ awesome-dsh-plugin 项目维护，按其贡献流程提交，通常是在其仓�
 ```
 
 - `npm` 填发布后的包名；若走 GitHub 安装则填 `null`，并把 `install` 改成
-  `dsh plugin --profile web add github:Atliyasi/dsh-app-launcher`。
+  `dsh plugin --profile web add github:Atliyasi/dsh-app-launcher#path:/plugin`。
 - 提交后，用户在 dshmarket 里搜索即可看到并**一键安装**（市场执行的就是 `install` 命令）。
 
 > 注意：市场里已存在同类插件 **`dsh-desktop-shortcut`**（fuyue521，npm: `dsh-desktop-shortcut`）。
