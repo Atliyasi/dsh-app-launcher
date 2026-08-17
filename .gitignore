@@ -1,5 +1,12 @@
-# Browser app profile created at runtime by launcher\dsh-app.ps1
-/localappdata/
+# Machine-specific config (absolute repo path etc.) — never commit this.
+# Use config/config.example.json as the template.
+/config/config.json
+
+# Package/release output created by scripts\package.ps1
+/dist/
+*.zip
+
+# Runtime artifacts
 *.log
 
 # OS / editor
