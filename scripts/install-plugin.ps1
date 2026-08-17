@@ -1,9 +1,11 @@
 # Builds and installs the dsh-app-launcher harness plugin.
 #
-# The harness plugin is built INSIDE the deepseek-harness checkout (it reuses
-# the workspace toolchain and the unpublished clientBundle preset), so this
-# script copies plugin\ into <harness>\packages\extensions\dsh-app-launcher,
-# runs pnpm install + build there, then installs it into the web profile.
+# The plugin lives at this repository's ROOT (package.json + dsh metadata +
+# prebuilt lib/). For DEVELOPMENT rebuilds it is built INSIDE the
+# deepseek-harness checkout (which reuses the workspace toolchain and the
+# unpublished clientBundle preset), then installed into the web profile.
+# For a plain install of the prebuilt package, just run:
+#   dsh plugin --profile web add <this-repo-root>
 # Run this from your normal terminal (the DSH sandbox cannot write outside
 # your project directory).
 #
@@ -20,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 # Script lives in <project>\scripts, so the project root is one level up.
 $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $projectRoot = Split-Path -Parent $scriptDir
-$srcDir = Join-Path $projectRoot 'plugin'
+$srcDir = $projectRoot   # the plugin IS the repo root now
 $destDir = Join-Path $Harness 'packages\extensions\dsh-app-launcher'
 
 if (-not (Test-Path (Join-Path $Harness 'pnpm-workspace.yaml'))) {
@@ -38,8 +40,8 @@ if (-not $SkipCopy) {
     }
     New-Item -ItemType Directory -Path $destDir -Force | Out-Null
     Write-Host "Copying plugin -> $destDir"
-    # Copy only source/build items — never the junctioned node_modules or the
-    # built lib (deep junction paths would blow the 260-char copy limit).
+    # Copy only plugin source/build items — never launcher/config/assets,
+    # node_modules, or the built lib (the harness build regenerates it).
     $items = @('package.json', 'tsconfig.json', 'tsdown.config.ts', 'cordis.patch.yml', 'README.md', 'src')
     foreach ($item in $items) {
         $srcItem = Join-Path $srcDir $item
@@ -81,6 +83,6 @@ finally {
 }
 
 Write-Host ''
-Write-Host 'Installed. Start/restart `dsh web`, then open Settings > Plugins and'
-Write-Host 'edit the "App Launcher" card. Saved values are written to'
+Write-Host 'Installed. Start/restart `dsh web`, then open Settings > 桌面启动器 and'
+Write-Host 'configure it. Saved values are written to'
 Write-Host "$env:USERPROFILE\.dsh\dsh-app-launcher\config.json, which launcher\dsh-app.ps1 now reads."

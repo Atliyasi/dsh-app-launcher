@@ -1,129 +1,107 @@
-# DeepSeek Harness App Launcher
+# dsh-app-launcher — DeepSeek Harness 插件
 
-> **这不是一个运行在 dsh 进程内的 Cordis 插件。** 它是一个 Windows 桌面**配套工具**：
-> 把 DeepSeek Harness 的 Web 界面包装成"桌面 App"体验，通过桌面快捷方式一键启动。
-> 它运行在 dsh 进程之外，只负责启动 / 开窗 / 关窗停服，不扩展 harness 本身。
+> 这是一个 DeepSeek Harness 插件，仓库根就是这个插件包（`package.json` + `dsh` 元数据 +
+> 预构建 `lib/`）。它也随包带上启动器用的 PowerShell 脚本（`install.ps1`、`launcher\`、`assets\`）。
 
-把 DeepSeek Harness 的 Web 界面打包成一个"桌面 App"体验：
+## 这是什么
 
-- 启动 `dsh web` 服务（隐藏控制台窗口）
-- 用无边框的 Edge/Chrome **App 窗口**打开界面（`--app` 模式，无地址栏/标签页）
-- 关闭该窗口时，自动停止它自己启动的服务
+为桌面启动器提供 **GUI 配置**：安装后，Web GUI 的 **设置** 里会出现一个与"通用"平级的
+顶层 tab **"桌面启动器"**，你可以在里面直接配置启动器（快捷方式名称/图标、harness 仓库路径、
+界面 URL、端口、浏览器、窗口模式），并**一键生成桌面快捷方式**（`.lnk`）。
 
-所有设置（仓库路径、URL、端口、浏览器、窗口模式、快捷方式图标路径）都通过
-`config\config.json` 配置（仓库只提交 `config\config.example.json` 模板，本机配置不入库）。
+它做了什么：
 
-## 前置条件
+- 把你在 GUI 里的配置写到 `~/.dsh/dsh-app-launcher/config.json`，
+  `launcher/dsh-app.ps1` 会优先读这份配置（缺失时回退到项目的 `config\config.json`）。
+- **"生成桌面快捷方式"**按钮：把生效配置写进启动器项目的 `config\config.json` 并运行其
+  `install.ps1`，在桌面创建/更新快捷方式；双击它即以"桌面 App"方式启动 `dsh web`
+  （隐藏控制台启动服务 → 无边框 Edge/Chrome App 窗口打开界面 → 关窗停服）。
 
-- **Windows 10/11**（依赖 `wscript.exe` 与 `%LOCALAPPDATA%`）
-- **Node.js**（用于以 `tsx` 启动 dsh 的 `apps\cli\src\bin.ts`）
-- **Microsoft Edge 或 Google Chrome**（至少一个已安装）
-- 一份已就绪的 **DeepSeek Harness 仓库**（`deepseek-harness`，已 `pnpm install`）
+**单包双半**：同时包含 Host 半（`dsh.bundle`，写配置 + 快捷方式路由）和浏览器半
+（`dsh.client`，"桌面启动器"设置 tab）。下载/安装一次，两个半都装上。
 
-> 首次启动前若仓库尚未构建，`dsh web` 会提示运行 `pnpm run build`。本工具只负责拉起进程，
-> 不会帮你构建仓库。
+## 怎么安装
 
-## 快速开始
-
-1. 复制模板并填写本机路径：
-   ```powershell
-   copy config\config.example.json config\config.json
-   ```
-   编辑 `config\config.json`，把 `launcher.repo` 改成你的 `deepseek-harness` 仓库绝对路径。
-2. 生成桌面快捷方式：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
-3. 双击桌面 **DeepSeek Harness** 即可启动。
-4. 卸载（可选，加 `-StopServer` 会同时停掉监听在配置端口上的服务）：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -StopServer
-   ```
-
-## 目录结构
-
-```
-dsh-app-launcher/
-├── README.md
-├── install.ps1              # 生成/更新桌面快捷方式
-├── uninstall.ps1            # 移除快捷方式 + 浏览器 profile（可选停服）
-├── LICENSE
-├── config/
-│   ├── config.example.json  # 分发模板（含占位路径）
-│   ├── config.schema.json   # JSON 校验 schema
-│   └── config.json          # 你的本机配置（已被 .gitignore，不入库）
-├── launcher/
-│   ├── dsh-app.ps1          # 主逻辑：启服务 -> 开窗 -> 关窗停服
-│   └── dsh-app.vbs          # 隐藏启动器（无 cmd 窗口）
-├── scripts/
-│   ├── package.ps1          # 生成 release zip
-│   └── install-plugin.ps1   # 构建并安装 harness 插件（GUI 配置）
-├── plugin/
-│   ├── README.md            # harness 插件说明
-│   ├── package.json         # bundle + dsh.client 双声明
-│   ├── cordis.patch.yml     # 挂载插件行
-│   └── src/                 # Host（settings + 写 JSON）+ 浏览器半（设置卡片）
-└── assets/
-    ├── README.md            # 图标说明
-    └── deepseek.ico         # 快捷方式图标（可选）
-```
-
-## 配置参考
-
-| 键 | 说明 | 取值 |
-|----|------|------|
-| `shortcut.name` | 桌面快捷方式显示名 | 字符串 |
-| `shortcut.targetVbs` | 相对项目根的 VBS 隐藏启动器路径 | `launcher\dsh-app.vbs` |
-| `shortcut.icon` | 相对项目根的 `.ico` 路径（缺失则退回默认图标并告警） | 如 `assets\deepseek.ico` |
-| `launcher.repo` | 要启动的 `deepseek-harness` 仓库**绝对路径** | `C:\...\deepseek-harness` |
-| `launcher.url` | App 窗口打开的地址 | `http://127.0.0.1:3080` |
-| `launcher.port` | dsh web 监听端口（用于探测是否已在运行） | 整数 |
-| `launcher.browser` | 浏览器选择 | `auto` / `edge` / `chrome` |
-| `launcher.window` | 窗口初始状态 | `maximized` / `normal` |
-
-## 行为说明
-
-- 如果服务**已在运行**，脚本会直接打开窗口**复用**现有服务，**不会**重复启动，也**不会**在关窗时误杀别人启动的服务。
-- 如果服务**未在运行**，脚本自己启动服务，关闭 App 窗口时停止**它自己启动的**服务。
-- 独立 `--user-data-dir`（`%LOCALAPPDATA%\dsh-app-browser-profile`）保证 App 窗口是独立浏览器进程，`WaitForExit` 能正确反映"关窗即停"。
-
-## 故障排查
-
-| 现象 | 原因 / 处理 |
-|------|------|
-| 启动即弹窗 "dsh repository or node not found" | `launcher.repo` 路径不对，或 Node 不在 PATH。 |
-| 弹窗 "No supported browser found" | 未安装 Edge/Chrome；或配置的 `browser` 只指向缺失的那一款。 |
-| 提示 dsh web 60 秒内未起来 | 仓库未构建（先跑 `pnpm run build`）、端口被占用，或 `repo` 指向错误。 |
-| 窗口一开就退、还杀了服务 | 浏览器用了共享进程而非隔离 profile——请勿改动 `--user-data-dir` 逻辑。 |
-
-## harness 插件（在 GUI 中配置启动器）
-
-`plugin/` 目录是一个 DeepSeek Harness 插件，把启动器配置（图标、浏览器、仓库路径、
-端口、URL、窗口模式）暴露到 Web GUI 的 **设置** 里一个与"通用"平级的顶层 tab
-**"桌面启动器"**，保存后由插件写到
-`~/.dsh/dsh-app-launcher/config.json`，`launcher\dsh-app.ps1` 优先读它、缺失时回退到
-本地的 `config\config.json`。tab 里还有 **"生成桌面快捷方式"** 按钮：填写
-"启动器项目路径"后一键创建/更新桌面 `.lnk`（写配置到 `config\config.json` 并运行
-`install.ps1`）。
-
-安装（需在能写 harness checkout 的普通终端里运行）：
+安装后需要**完全重启 `dsh web`**（结束进程再启动）才能生效。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install-plugin.ps1
+# 本仓库根就是插件包（预构建，无需 harness 构建工具链）
+dsh plugin --profile web add E:\DeepSeekHarness\dsh-app-launcher
+
+# 发布到 npm 后（见 MARKET.md）
+dsh plugin --profile web add dsh-app-launcher
+
+# 或从 GitHub（现在根就是插件，直接可用）
+dsh plugin --profile web add github:Atliyasi/dsh-app-launcher
 ```
 
-详见 [plugin\README.md](plugin/README.md)。
+> 开发期改了源码要重新构建：跑 `scripts\install-plugin.ps1`（在 harness workspace 内
+> 构建并装进 web profile）。
+
+## 怎么配置
+
+1. 重启后打开 **设置**，点 **"桌面启动器"** tab（与"通用"平级）。
+2. 填写各配置项：
+
+   | 字段 | 说明 |
+   |------|------|
+   | 快捷方式名称 | 桌面快捷方式的显示名（默认 `Deepseek Harness`） |
+   | 快捷方式图标 | 图标路径，相对启动器项目根目录（默认 `assets/deepseek.ico`） |
+   | 仓库路径 | 要启动的 `deepseek-harness` 仓库**绝对路径** |
+   | 界面地址 | App 窗口打开的 URL（默认 `http://127.0.0.1:3080`） |
+   | 端口 | dsh web 监听端口（用于探测是否已在运行） |
+   | 浏览器 | `auto` / `edge` / `chrome` |
+   | 窗口模式 | `maximized` / `normal` |
+   | 启动器项目路径 | 本插件包**根目录**（含 `install.ps1`、`launcher\`），用于生成快捷方式 |
+
+3. 点 **保存** —— 配置写入 `~/.dsh/dsh-app-launcher/config.json`，启动器立即使用。
+4. （可选）点 **"生成桌面快捷方式"** —— 桌面出现 `.lnk`，以后双击即以桌面 App 方式启动。
+
+## 桌面启动器本体（PowerShell 脚本）
+
+不需要插件，也可以手动用脚本创建桌面快捷方式：
+
+```powershell
+# 配置 config\config.json（参考 config.example.json），然后：
+powershell -ExecutionPolicy Bypass -File .\install.ps1        # 创建/更新桌面快捷方式
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -StopServer   # 卸载
+```
+
+`launcher\dsh-app.ps1` 读取顺序：`~/.dsh/dsh-app-launcher/config.json`（插件写入）→
+`config\config.json`（本机）。
+
+行为说明：
+
+- 服务已在运行 → 直接开窗复用，不重复启动、不误杀别人的服务。
+- 服务未在运行 → 自己启动，关 App 窗口时停掉**它自己启动的**服务。
+- 独立 `--user-data-dir`（`%LOCALAPPDATA%\dsh-app-browser-profile`）保证"关窗即停"。
+
+## 项目结构
+
+```
+dsh-app-launcher/           # ← 同时是插件包（package.json + dsh 元数据）
+├── package.json            # bundle + dsh.client 双声明（真实 semver，可 npm 发布）
+├── src/                    # Host（settings + 写 JSON + 快捷方式路由）+ 浏览器半
+├── lib/                    # 预构建产物（lib/index.js + lib/client.js + 类型，已提交）
+├── cordis.patch.yml        # 挂载插件行
+├── MARKET.md               # npm 发布 + dshmarket 上架指南
+├── install.ps1             # 手动生成桌面快捷方式
+├── uninstall.ps1           # 移除快捷方式 + 浏览器 profile（可选停服）
+├── launcher/               # dsh-app.ps1 + dsh-app.vbs（启服务/开窗/关窗停服）
+├── config/                 # config.example.json + config.schema.json（本机 config.json 不入库）
+├── assets/                 # deepseek.ico 快捷方式图标
+└── scripts/
+    ├── install-plugin.ps1  # 开发期：在 harness 内构建并装进 web profile
+    └── package.ps1         # 生成启动器 release zip
+```
 
 ## 打包与分发
 
-一键产出干净的 release zip（剔除 git 元数据、本机 `config.json` 等）：
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
-# 指定版本号（默认取最近 git tag，无 tag 则 0.0.0）
-powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Version 1.2.0
-```
-产物在 `dist\dsh-app-launcher-<version>.zip`。发布到 GitHub Release 后，在仓库
-**Settings → Topics** 添加话题 **`dsh-plugin`**，让它在 DeepSeek Harness 生态里可被搜索到。
+- **插件 npm 包**：`pnpm pack`（或 `npm pack`）产出 `dsh-app-launcher-<version>.tgz`，
+  内容见 `package.json` 的 `files`（含插件 + 启动器脚本 + assets，自包含）。发布步骤见
+  [MARKET.md](MARKET.md)。
+- **启动器 release zip**：`powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1`，
+  产物在 `dist\`。
 
 ## 许可
 

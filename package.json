@@ -75,6 +75,12 @@
     "lib/client.js.map",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.map",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "install.ps1",
+    "uninstall.ps1",
+    "launcher",
+    "config/config.schema.json",
+    "config/config.example.json",
+    "assets"
   ]
 }

@@ -7,14 +7,16 @@
 *.zip
 
 # Harness-plugin build artifacts
-/plugin/node_modules/
-# NOTE: /plugin/lib/ is committed (prebuilt artifacts so the package installs
-# without the harness build toolchain). Rebuild with scripts\install-plugin.ps1.
+node_modules/
+.npm-cache/
+# NOTE: /lib/ is committed (prebuilt artifacts so the package installs
+# without the harness build toolchain). Rebuild via the harness workspace.
 # Dev-only type-check / in-place build scaffolding (hardcoded harness paths)
-/plugin/tsconfig.host-check.json
-/plugin/tsconfig.client-check.json
-/plugin/tsconfig.emit.json
-/plugin/tsdown.build.config.ts
+/tsconfig.host-check.json
+/tsconfig.client-check.json
+/tsconfig.emit.json
+/tsdown.build.config.ts
+*.tgz
 
 # Runtime artifacts
 *.log
