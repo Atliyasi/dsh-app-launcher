@@ -14,6 +14,7 @@
 dsh-app-launcher/
 ├── README.md
 ├── install.ps1              # 生成/更新桌面快捷方式
+├── .gitignore
 ├── config/
 │   ├── config.json          # 所有可配置项
 │   └── config.schema.json   # JSON 校验 schema
@@ -21,8 +22,8 @@ dsh-app-launcher/
 │   ├── dsh-app.ps1          # 主逻辑:启服务 -> 开窗 -> 关窗停服
 │   └── dsh-app.vbs          # 隐藏启动器(无 cmd 窗口)
 └── assets/
-    ├── README.md            # 如何获取 deepseek.ico
-    └── deepseek.ico         # 快捷方式图标(需要你提供,见 assets/README.md)
+    ├── README.md            # 图标说明
+    └── deepseek.ico         # 快捷方式图标(已就位)
 ```
 
 ## 安装 / 使用
@@ -34,7 +35,16 @@ dsh-app-launcher/
    ```
 3. 双击桌面 **Deepseek Harness** 即可启动。
 
-> **图标**:默认图标路径为 `assets\deepseek.ico`。若该文件不存在,快捷方式会退回系统默认图标并打印警告。生成 `.ico` 后放到该路径,重新运行 `install.ps1` 即可更新图标。见 `assets\README.md`。
+## 图标
+
+快捷方式图标由 `config\config.json` → `shortcut.icon` 控制,默认指向
+`assets\deepseek.ico`。该文件已就位,`install.ps1` 会把它设为快捷方式图标。
+
+更换图标只需替换 `assets\deepseek.ico`(或修改 `config\config.json` 的
+`shortcut.icon` 指向新的 `.ico`),然后重跑 `install.ps1` 即可。
+
+> Windows 快捷方式图标必须为 `.ico` 格式(SVG 不行)。若配置的图标缺失,
+> `install.ps1` 会退回系统默认图标并打印警告。
 
 ## 行为说明
 
@@ -79,3 +89,7 @@ dsh-app-launcher/
 > 如果提示凭据失败,Windows 下建议用
 > [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager)
 > 登录,或改用 SSH 方式(先配置 SSH key)。
+
+## 许可
+
+MIT
