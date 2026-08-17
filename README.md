@@ -52,44 +52,6 @@ dsh-app-launcher/
 - 如果服务**未在运行**,脚本自己启动服务,关闭 App 窗口时停止**它自己启动的**服务。
 - 独立 `--user-data-dir` 保证 App 窗口是独立浏览器进程,`WaitForExit` 能正确反映"关窗即停"。
 
-## 提交到 GitHub
-
-### 前提
-
-- 你有一个 GitHub 账号,并已在 `git` 中配置好凭据(HTTPS 凭据或 SSH key)。
-- 你想在哪个账号/组织下托管这个仓库。
-
-### 步骤
-
-1. **在 GitHub 上新建一个空仓库**(不要勾选"Add a README"等初始化选项),
-   记下仓库地址,例如:
-   - HTTPS:`https://github.com/<你的用户名>/dsh-app-launcher.git`
-   - 或 SSH:`git@github.com:<你的用户名>/dsh-app-launcher.git`
-
-2. **在本地初始化仓库并提交**(在 `dsh-app-launcher` 目录内执行):
-   ```bash
-   cd E:\DeepSeekHarness\dsh-app-launcher
-   git init
-   git add .
-   git commit -m "feat: DeepSeek Harness desktop app launcher"
-   ```
-
-3. **关联远程仓库并推送**(用你第 1 步记下的地址):
-   ```bash
-   git remote add origin https://github.com/<你的用户名>/dsh-app-launcher.git
-   git branch -M main
-   git push -u origin main
-   ```
-
-4. 完成后,其他机器/其他目录用以下方式拉取使用:
-   ```bash
-   git clone https://github.com/<你的用户名>/dsh-app-launcher.git
-   ```
-
-> 如果提示凭据失败,Windows 下建议用
-> [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager)
-> 登录,或改用 SSH 方式(先配置 SSH key)。
-
 ## 许可
 
 MIT
