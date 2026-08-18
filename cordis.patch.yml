@@ -6,7 +6,7 @@
 # desktop shortcut" action writes config there and runs its install.ps1.
 - insert:
     - id: dsh-app-launcher
-      name: '@deepseek-ai/dsh-app-launcher'
+      name: 'dsh-app-launcher'
       config:
         outputFile: !!js dshHomePath('dsh-app-launcher/config.json')
         shortcutName: Deepseek Harness

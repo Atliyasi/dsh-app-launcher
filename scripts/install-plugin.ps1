@@ -58,9 +58,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "pnpm install failed (exit $LASTEXITCODE)" }
 
     Write-Host 'Build plugin (tsc + tsdown) ...'
-    pnpm --filter '@deepseek-ai/dsh-app-launcher' exec tsc -b
+    pnpm --filter 'dsh-app-launcher' exec tsc -b
     if ($LASTEXITCODE -ne 0) { throw "tsc build failed (exit $LASTEXITCODE)" }
-    pnpm --filter '@deepseek-ai/dsh-app-launcher' bundle
+    pnpm --filter 'dsh-app-launcher' bundle
     if ($LASTEXITCODE -ne 0) { throw "tsdown bundle failed (exit $LASTEXITCODE)" }
 }
 finally {
