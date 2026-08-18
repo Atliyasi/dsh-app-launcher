@@ -17,7 +17,11 @@ $cfg = Get-Content $configPath -Raw | ConvertFrom-Json
 # --- Resolve paths ---------------------------------------------------------
 $desktop   = [Environment]::GetFolderPath('Desktop')
 $shortcut  = Join-Path $desktop ($cfg.shortcut.name + '.lnk')
-$vbs       = Join-Path $projectRoot $cfg.shortcut.targetVbs
+# The VBS launcher path lives in config (shortcut.targetVbs); fall back to the
+# default so a config that omits it (e.g. written by the harness plugin)
+# still targets the hidden VBS launcher instead of the project directory.
+$targetVbs = if ($cfg.shortcut.targetVbs) { $cfg.shortcut.targetVbs } else { 'launcher\dsh-app.vbs' }
+$vbs       = Join-Path $projectRoot $targetVbs
 $icon      = Join-Path $projectRoot $cfg.shortcut.icon
 
 if (-not (Test-Path $vbs)) {

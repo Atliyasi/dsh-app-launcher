@@ -26,3 +26,6 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# Build info artifacts
+*.tsbuildinfo

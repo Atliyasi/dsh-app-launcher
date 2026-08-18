@@ -25,7 +25,9 @@ export const LauncherSettingsSchema: z<LauncherSettings> = z.object({
  */
 export function toLauncherConfig(s: LauncherSettings): unknown {
   return {
-    shortcut: { name: s.shortcutName, icon: s.shortcutIcon },
+    // targetVbs stays a fixed launcher fact (not user-configurable) so the
+    // install.ps1 shortcut target always points at the hidden VBS launcher.
+    shortcut: { name: s.shortcutName, icon: s.shortcutIcon, targetVbs: 'launcher\\dsh-app.vbs' },
     launcher: {
       repo: s.repo,
       url: s.url,
