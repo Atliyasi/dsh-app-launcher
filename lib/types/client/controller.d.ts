@@ -12,6 +12,7 @@ export interface LauncherDraft {
     browser: Browser;
     window: WindowMode;
     launcherRoot: string;
+    confirmOnClose: boolean;
 }
 /** What the launcher card renders (resolved values + override markers). */
 export interface LauncherCardState extends LauncherDraft {

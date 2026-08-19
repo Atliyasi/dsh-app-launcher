@@ -59,6 +59,7 @@ export function LauncherSection(props: LauncherSectionProps) {
     browser: state.browser,
     window: state.window,
     launcherRoot: state.launcherRoot,
+    confirmOnClose: state.confirmOnClose,
   }))
   // Re-seed the draft whenever the authoritative snapshot changes and the user
   // has not yet edited (a save or external change lands as a fresh snapshot).
@@ -74,6 +75,7 @@ export function LauncherSection(props: LauncherSectionProps) {
       browser: state.browser,
       window: state.window,
       launcherRoot: state.launcherRoot,
+      confirmOnClose: state.confirmOnClose,
     })
   }, [state, touched])
 
@@ -154,6 +156,14 @@ export function LauncherSection(props: LauncherSectionProps) {
           {WINDOWS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
+        <div style={FIELD_STYLE}>
+          <label style={LABEL_STYLE} htmlFor="launcher-confirm-on-close">{t('confirmOnClose')}</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+            <input id="launcher-confirm-on-close" type="checkbox" disabled={disabled} checked={draft.confirmOnClose}
+              onChange={(e) => edit('confirmOnClose', e.target.checked)} />
+            {t('confirmOnCloseHint')}
+          </label>
+        </div>
       <div style={FIELD_STYLE}>
         <label style={LABEL_STYLE} htmlFor="launcher-root">{t('launcherRoot')}</label>
         <input id="launcher-root" style={INPUT_STYLE} disabled={disabled} value={draft.launcherRoot}

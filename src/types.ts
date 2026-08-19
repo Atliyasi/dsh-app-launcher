@@ -19,6 +19,8 @@ export interface LauncherSettings {
   browser: Browser
   /** App window initial state. */
   window: WindowMode
+  /** Whether to show a browser confirmation dialog before the app window closes. */
+  confirmOnClose: boolean
   /**
    * Absolute path to the dsh-app-launcher project root (contains install.ps1,
    * launcher\, config\). The "create shortcut" action writes config there and

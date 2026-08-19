@@ -17,6 +17,7 @@ export const LauncherSettingsSchema: z<LauncherSettings> = z.object({
   browser: z.union(['auto', 'edge', 'chrome'] as const).default('auto'),
   window: z.union(['maximized', 'normal'] as const).default('maximized'),
   launcherRoot: z.string().default(''),
+  confirmOnClose: z.boolean().default(true),
 })
 
 /**
@@ -34,6 +35,7 @@ export function toLauncherConfig(s: LauncherSettings): unknown {
       port: s.port,
       browser: s.browser,
       window: s.window,
+      confirmOnClose: s.confirmOnClose,
     },
   }
 }

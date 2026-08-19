@@ -37,6 +37,7 @@ export const Config: z<Config> = z.object({
   browser: z.union(['auto', 'edge', 'chrome'] as const).default('auto'),
   window: z.union(['maximized', 'normal'] as const).default('maximized'),
   launcherRoot: z.string().default(''),
+  confirmOnClose: z.boolean().default(true),
 })
 
 /** Default output path when `outputFile` is not configured. */
@@ -55,6 +56,7 @@ function toSettingsEntry(config: Config): LauncherSettings {
     browser: config.browser as Browser,
     window: config.window as WindowMode,
     launcherRoot: config.launcherRoot,
+    confirmOnClose: config.confirmOnClose,
   }
 }
 

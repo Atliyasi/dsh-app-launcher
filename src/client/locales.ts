@@ -13,6 +13,8 @@ export type LauncherKey =
   | 'browser'
   | 'window'
   | 'launcherRoot'
+  | 'confirmOnClose'
+  | 'confirmOnCloseHint'
   | 'createShortcut'
   | 'save'
   | 'reset'
@@ -30,6 +32,8 @@ export const zh: Record<LauncherKey, string> = {
   browser: '浏览器',
   window: '窗口模式',
   launcherRoot: '启动器项目路径',
+  confirmOnClose: '关闭前确认',
+  confirmOnCloseHint: '关闭窗口前弹出确认对话框',
   createShortcut: '生成桌面快捷方式',
   save: '保存',
   reset: '重置',
@@ -48,6 +52,8 @@ export const en: Record<LauncherKey, string> = {
   browser: 'Browser',
   window: 'Window mode',
   launcherRoot: 'Launcher project root',
+  confirmOnClose: 'Confirm before closing',
+  confirmOnCloseHint: 'Show a confirmation dialog before closing the window',
   createShortcut: 'Create desktop shortcut',
   save: 'Save',
   reset: 'Reset',

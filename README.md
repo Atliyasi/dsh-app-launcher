@@ -52,6 +52,7 @@ dsh plugin --profile web add github:Atliyasi/dsh-app-launcher
    | 端口 | dsh web 监听端口（用于探测是否已在运行） |
    | 浏览器 | `auto` / `edge` / `chrome` |
    | 窗口模式 | `maximized` / `normal` |
+    | 关闭前确认 | 勾选后，关闭 App 窗口前弹出确认对话框（默认开启） |
    | 启动器项目路径 | 本插件包**根目录**（含 `install.ps1`、`launcher\`），用于生成快捷方式 |
 
 3. 点 **保存** —— 配置写入 `~/.dsh/dsh-app-launcher/config.json`，启动器立即使用。

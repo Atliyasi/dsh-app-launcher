@@ -18,6 +18,7 @@ export interface LauncherDraft {
   browser: Browser
   window: WindowMode
   launcherRoot: string
+  confirmOnClose: boolean
 }
 
 /** What the launcher card renders (resolved values + override markers). */
@@ -64,6 +65,7 @@ export class LauncherCardController {
       browser: v?.browser ?? 'auto',
       window: v?.window ?? 'maximized',
       launcherRoot: v?.launcherRoot ?? '',
+      confirmOnClose: v?.confirmOnClose ?? true,
       writable: snap.writable,
       status: snap.status,
       base: base === undefined ? undefined : {
@@ -75,6 +77,7 @@ export class LauncherCardController {
         browser: base.browser,
         window: base.window,
         launcherRoot: base.launcherRoot,
+        confirmOnClose: base.confirmOnClose,
       },
       user: snap.user as Record<string, unknown> | undefined,
     }
@@ -91,12 +94,13 @@ export class LauncherCardController {
       ['browser', draft.browser],
       ['window', draft.window],
       ['launcherRoot', draft.launcherRoot],
+      ['confirmOnClose', draft.confirmOnClose],
     ]
     await Promise.all(writes.map(([field, value]) => this.scope.set(field, value)))
   }
 
   resetAll(): void {
-    for (const field of ['shortcutName', 'shortcutIcon', 'repo', 'url', 'port', 'browser', 'window', 'launcherRoot'] as const) {
+    for (const field of ['shortcutName', 'shortcutIcon', 'repo', 'url', 'port', 'browser', 'window', 'launcherRoot', 'confirmOnClose'] as const) {
       void this.scope.unset(field)
     }
   }

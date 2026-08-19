@@ -29,9 +29,24 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-app-launcher: section dictionaries')
 
   const t = ctx.locale.bind(NS)
-  const controller = new LauncherCardController(
-    ctx.settingsScope.bind({ namespace: LAUNCHER_NS_NAME }),
-  )
+  const scope = ctx.settingsScope.bind({ namespace: LAUNCHER_NS_NAME })
+  const controller = new LauncherCardController(scope)
+
+  // When "confirmOnClose" is enabled, prompt the user before the app window
+  // (or tab) is closed, so an accidental close doesn't kill the running server.
+  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    const enabled = scope.getSnapshot().value?.confirmOnClose
+    if (enabled) {
+      event.preventDefault()
+      // Legacy API for older browsers.
+      event.returnValue = ''
+    }
+  }
+  ctx.effect(() => {
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, 'dsh-app-launcher: confirm-before-close')
+
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'dsh-app-launcher',

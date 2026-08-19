@@ -19,7 +19,8 @@
         "url": { "type": "string", "description": "URL to open in the frameless app window." },
         "port": { "type": "integer", "description": "Port the dsh web server listens on." },
         "browser": { "enum": ["auto", "edge", "chrome"], "description": "Which browser to use; auto picks Edge then Chrome." },
-        "window": { "enum": ["maximized", "normal"], "description": "App window initial state." }
+        "window": { "enum": ["maximized", "normal"], "description": "App window initial state." },
+          "confirmOnClose": { "type": "boolean", "description": "Show a confirmation dialog before the app window closes." }
       },
       "required": ["repo", "url", "port", "browser", "window"]
     }
