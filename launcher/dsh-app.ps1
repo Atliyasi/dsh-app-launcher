@@ -31,6 +31,38 @@ function Show-Message([string]$Text) {
     [System.Windows.Forms.MessageBox]::Show($Text, 'Deepseek Harness') | Out-Null
 }
 
+# Ask the running dsh web to shut down gracefully (it disposes the whole
+# plugin tree, releasing per-plugin locks like the task-board ledger), and only
+# force-kill as a last resort if it does not exit within the grace period.
+function Stop-OwnedServerGracefully {
+    param(
+        [System.Diagnostics.Process]$Proc,
+        [string]$BaseUrl,
+        [int]$GraceSeconds = 15
+    )
+    if (-not $Proc -or $Proc.HasExited) { return }
+
+    $stopUrl = $BaseUrl.TrimEnd('/') + '/dsh-app-launcher/stop'
+    try {
+        # Best-effort; the server may already be gone or already shutting down.
+        Invoke-RestMethod -Uri $stopUrl -Method Post -TimeoutSec 5 -ErrorAction Stop | Out-Null
+    } catch {
+        # If the graceful-stop route is unavailable (older build without it),
+        # skip the wait and fall through to the force-kill fallback.
+    }
+
+    $deadline = [datetime]::Now.AddSeconds($GraceSeconds)
+    while (-not $Proc.HasExited -and [datetime]::Now -lt $deadline) {
+        Start-Sleep -Milliseconds 200
+        $Proc.Refresh()
+    }
+
+    if (-not $Proc.HasExited) {
+        try { $Proc.Kill() } catch {}
+    }
+}
+
+
 # --- Read config ----------------------------------------------------------
 try { $cfg = Load-Config } catch {
     Show-Message "Failed to load config:`n$($_.Exception.Message)`n$configPath"
@@ -125,7 +157,7 @@ try {
     $browserProc = Start-Process -FilePath $browserExe -ArgumentList $argsList -PassThru
 } catch {
     if ($ownsServer -and $server -and -not $server.HasExited) {
-        try { $server.Kill() } catch {}
+        Stop-OwnedServerGracefully -Proc $server -BaseUrl $url
     }
     Show-Message "Failed to open browser:`n$($_.Exception.Message)"
     exit 1
@@ -133,6 +165,7 @@ try {
 
 # --- Wait for the app window to close, then stop only what we started ----
 $browserProc.WaitForExit()
+
 if ($ownsServer -and $server -and -not $server.HasExited) {
-    try { $server.Kill() } catch {}
+    Stop-OwnedServerGracefully -Proc $server -BaseUrl $url
 }

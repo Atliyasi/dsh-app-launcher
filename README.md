@@ -15,7 +15,8 @@
   `launcher/dsh-app.ps1` 会优先读这份配置（缺失时回退到项目的 `config\config.json`）。
 - **"生成桌面快捷方式"**按钮：把生效配置写进启动器项目的 `config\config.json` 并运行其
   `install.ps1`，在桌面创建/更新快捷方式；双击它即以"桌面 App"方式启动 `dsh web`
-  （隐藏控制台启动服务 → 无边框 Edge/Chrome App 窗口打开界面 → 关窗停服）。
+  （隐藏控制台启动服务 → 无边框 Edge/Chrome App 窗口打开界面 → 关窗时优雅停服：
+  通过 `POST /dsh-app-launcher/stop` 让 dsh 走正常的插件销毁流程释放锁，而非暴力 `Kill`）。
 
 **单包双半**：同时包含 Host 半（`dsh.bundle`，写配置 + 快捷方式路由）和浏览器半
 （`dsh.client`，"桌面启动器"设置 tab）。下载/安装一次，两个半都装上。
@@ -52,7 +53,7 @@ dsh plugin --profile web add github:Atliyasi/dsh-app-launcher
    | 端口 | dsh web 监听端口（用于探测是否已在运行） |
    | 浏览器 | `auto` / `edge` / `chrome` |
    | 窗口模式 | `maximized` / `normal` |
-    | 关闭前确认 | 勾选后，关闭 App 窗口前弹出确认对话框（默认开启） |
+   | 关闭前确认 | 勾选后，关闭 App 窗口前弹出确认对话框（默认开启） |
    | 启动器项目路径 | 本插件包**根目录**（含 `install.ps1`、`launcher\`），用于生成快捷方式 |
 
 3. 点 **保存** —— 配置写入 `~/.dsh/dsh-app-launcher/config.json`，启动器立即使用。
@@ -75,7 +76,36 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -StopServer   # 卸载
 
 - 服务已在运行 → 直接开窗复用，不重复启动、不误杀别人的服务。
 - 服务未在运行 → 自己启动，关 App 窗口时停掉**它自己启动的**服务。
+- 关窗停服是**优雅关闭**：插件在 Host 注册了 `POST /dsh-app-launcher/stop` 路由，
+  关窗后启动器会请求 dsh 通过 `ctx.appExit` 走正常的 `fiber.dispose()` 流程，让每个插件
+  （如 task-board 的 ledger 锁）都能释放自己的文件锁再退出；只有优雅关闭超时或接口不可用
+  （装了旧版插件）时才退回 `Kill` 兜底，避免残留 `.lock` 导致下次启动报错。
 - 独立 `--user-data-dir`（`%LOCALAPPDATA%\dsh-app-browser-profile`）保证"关窗即停"。
+
+## 优雅关闭（Graceful Shutdown）
+
+浏览器关闭后，启动器默认**不再直接暴力终止** `dsh web` 进程，而是先请求一次优雅关闭：
+
+- 插件 Host 半注册了路由 **`POST /dsh-app-launcher/stop`**（与“生成桌面快捷方式”
+  `/dsh-app-launcher/shortcut` 同源，读取的 `url`/`port` 来自配置）。
+- 该路由通过 `ctx.get('appExit')` 调用 dsh 命令行提供的**有界关机控制器**
+  （`@deepseek-ai/dsh-cmdline`）→ `shutdown.shutdown(0)` → `fiber.dispose()`。
+  这会自上而下销毁整棵插件树，每个插件的销毁逻辑都会执行——包括释放文件锁、落盘状态等。
+- 完成销毁后才设置进程退出码，进程正常退出，不会残留 `ledger-v2.lock` 之类的锁文件。
+
+`launcher/dsh-app.ps1` 的 `Stop-OwnedServerGracefully` 会：
+
+1. `Invoke-RestMethod` 请求 `POST {url}/dsh-app-launcher/stop`；
+2. 轮询等待自己启动的进程在 **15 秒**内退出；
+3. 只有超时或接口不可用（比如装着没有该路由的旧版插件）时才回退到 `$server.Kill()`。
+
+`uninstall.ps1 -StopServer` 也采用同样的策略：先请求优雅关闭并等待端口释放（10 秒），
+超时才 `Stop-Process -Force` 兜底。
+
+> 如果你之前因为暴力关闭留下了残留锁（报错形如
+> “task-board ledger is already owned by process …”），在确认没有其它 DSH 实例在运行后，
+> 手动删除 `%USERPROFILE%\.dsh\task-board\ledger-v2.lock` 再重启即可；
+> 升级到本版本后，正常关窗会走优雅关闭，不再产生这种残留。
 
 ## 项目结构
 

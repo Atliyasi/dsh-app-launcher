@@ -66,10 +66,39 @@ interface RouteResult {
   message: string
 }
 
-/** Answer the shortcut route with a JSON body and a sane status. */
+/** Answer a launcher route with a JSON body and a sane status. */
 function respond(res: ServerResponse, result: RouteResult, status = result.ok ? 200 : 400): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify(result))
+}
+
+/**
+ * The launcher's bounded process-exit request, provided by the dsh CLI on the
+ * root context before any entry mounts (`@deepseek-ai/dsh-cmdline`). Calling
+ * it disposes the whole plugin tree — including every lock owner (e.g. the
+ * task-board ledger) — before the process exits. We read it through the global
+ * service store exactly as `@deepseek-ai/dsh-headless` does, so this plugin
+ * needs no direct dependency on the cmdline package.
+ */
+type AppExit = (code: number) => void
+
+/**
+ * Request a graceful shutdown of the whole `dsh web` process. This is the
+ * in-process replacement for a hard `process.kill()` from the PowerShell
+ * launcher: it lets every plugin run its normal disposal (release file locks,
+ * flush state) instead of leaving stale `.lock` files behind after a forced
+ * termination.
+ */
+function requestGracefulStop(ctx: Context): RouteResult {
+  const exit = ctx.get('appExit') as AppExit | undefined
+  if (typeof exit !== 'function') {
+    return { ok: false, message: 'dsh 未提供退出接口（appExit 不可用），无法优雅关闭服务。' }
+  }
+  // Ask the launcher's bounded shutdown controller to dispose the tree and set
+  // the process exit code. Defer to the next tick so the HTTP response we are
+  // about to send is flushed before the server begins tearing down.
+  setImmediate(() => { exit(0) })
+  return { ok: true, message: '已请求优雅关闭 dsh 服务，等待插件释放锁后退出。' }
 }
 
 /** Write the effective config into the launcher project and run install.ps1. */
@@ -137,5 +166,21 @@ export function apply(ctx: Context, config: Config): void {
           .catch((err: unknown) => respond(res, { ok: false, message: err instanceof Error ? err.message : String(err) }))
       },
     }), 'dsh-app-launcher: shortcut route')
+
+    // "Stop gracefully" route: POST /dsh-app-launcher/stop. The PowerShell
+    // launcher calls this when the app window closes instead of force-killing
+    // the node process, so the whole plugin tree (including lock owners like
+    // the task-board ledger) is disposed cleanly.
+    httpCtx.effect(() => httpCtx.webServer.register({
+      kind: 'exact',
+      path: '/dsh-app-launcher/stop',
+      handler: (req, res) => {
+        if (req.method !== 'POST') {
+          respond(res, { ok: false, message: 'method not allowed' }, 405)
+          return
+        }
+        respond(res, requestGracefulStop(ctx))
+      },
+    }), 'dsh-app-launcher: graceful stop route')
   })
 }

@@ -73,14 +73,38 @@ if (Test-Path $profileDir) {
 # removed. This is skipped unless -StopServer is passed.
 if ($StopServer.IsPresent -and $cfg.launcher.port) {
     $port = [int]$cfg.launcher.port
+    $baseUrl = if ($cfg.launcher.url) { [string]$cfg.launcher.url } else { "http://127.0.0.1:$port" }
+    $stopUrl = $baseUrl.TrimEnd('/') + '/dsh-app-launcher/stop'
     try {
         $connections = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop
         foreach ($conn in $connections) {
+            $pidToStop = $conn.OwningProcess
+            # Prefer a graceful shutdown so plugins release their locks (e.g.
+            # the task-board ledger). Any dsh web started by this launcher
+            # exposes the /dsh-app-launcher/stop route.
             try {
-                Stop-Process -Id $conn.OwningProcess -Force -ErrorAction Stop
-                Write-Host "Stopped process $($conn.OwningProcess) listening on port $port"
+                Invoke-RestMethod -Uri $stopUrl -Method Post -TimeoutSec 5 -ErrorAction Stop | Out-Null
+                Write-Host "Requested graceful shutdown of $pidToStop on port $port"
             } catch {
-                Write-Warning "Could not stop PID $($conn.OwningProcess): $($_.Exception.Message)"
+                # Route unavailable or stopped already; fall through to force.
+            }
+            $deadline = [datetime]::Now.AddSeconds(10)
+            $gone = $false
+            while ([datetime]::Now -lt $deadline) {
+                Start-Sleep -Milliseconds 200
+                $still = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+                    Where-Object { $_.OwningProcess -eq $pidToStop }
+                if (-not $still) { $gone = $true; break }
+            }
+            if (-not $gone) {
+                try {
+                    Stop-Process -Id $pidToStop -Force -ErrorAction Stop
+                    Write-Host "Stopped process $pidToStop listening on port $port"
+                } catch {
+                    Write-Warning "Could not stop PID ${pidToStop}: $($_.Exception.Message)"
+                }
+            } else {
+                Write-Host "Process $pidToStop exited gracefully."
             }
         }
     } catch {
